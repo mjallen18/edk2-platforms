@@ -12,4 +12,9 @@ Rp1PrepareForFdtBoot (
   VOID
   );
 
+VOID
+Rp1PrepareForAcpiLinuxBoot (
+  IN EFI_PHYSICAL_ADDRESS  PeripheralBase
+  );
+
 #endif

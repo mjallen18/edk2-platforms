@@ -54,6 +54,7 @@ STATIC BOOLEAN                      mIsFdtEnabled;
 STATIC BOOLEAN                      mPrepareRp1OnExitBootServices;
 STATIC EFI_ACPI_SDT_PROTOCOL        *mAcpiSdtProtocol;
 STATIC EFI_ACPI_DESCRIPTION_HEADER  *mDsdtTable;
+STATIC EFI_PHYSICAL_ADDRESS         mRp1PeripheralBase;
 
 STATIC UINT64  mAcpiPciMem32Base;
 STATIC UINT64  mAcpiPciMem32Size;
@@ -484,6 +485,9 @@ DsdtFixupRp1 (
     return;
   }
 
+  // Kept for the ACPI Linux hand-off at ExitBootServices, where protocol
+  // calls are no longer allowed.
+  mRp1PeripheralBase = Rp1Bus->GetPeripheralBase (Rp1Bus);
   Status = AcpiAmlObjectUpdateInteger (
              AcpiSdtProtocol,
              TableHandle,
@@ -746,9 +750,18 @@ AcpiExitBootServicesHook (
 
   if (mIsAcpiEnabled) {
     AcpiOsBootHandler (OsType);
+    if (OsType != AcpiOsWindows) {
+      Rp1PrepareForAcpiLinuxBoot (mRp1PeripheralBase);
+    }
   }
 
-  if (mIsFdtEnabled) {
+  //
+  // With both table types exposed, a non-Windows OS is taken to be an ACPI
+  // Linux (acpi=force): the device-tree hand-off disables RP1 decoding and
+  // releases its BARs, which would leave every RP1 device in the ACPI tables
+  // dead. A device-tree OS gets it in device-tree-only mode.
+  //
+  if (mIsFdtEnabled && !mIsAcpiEnabled) {
     mPrepareRp1OnExitBootServices = (OsType != AcpiOsWindows);
   }
 

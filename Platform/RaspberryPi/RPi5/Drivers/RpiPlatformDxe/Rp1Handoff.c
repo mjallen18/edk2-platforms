@@ -1,5 +1,6 @@
 /** @file
- * Prepare the RP1 PCI hierarchy for enumeration by a device-tree OS.
+ * Prepare RP1 for the OS: PCI hand-off for a device-tree OS, and the
+ * interrupt routing and pin functions an ACPI Linux needs.
  * SPDX-License-Identifier: BSD-2-Clause-Patent
  **/
 
@@ -87,4 +88,83 @@ Rp1PrepareForFdtBoot (
   MmioWrite32 (PcieBase + OFFSET_OF (PCI_TYPE01, Bridge.PrimaryBus),
                BusNumbers & 0xFF000000);
   MmioWrite32 (PcieBase + PCIE_EXT_CFG_INDEX, ConfigIndex);
+}
+
+//
+// Under ACPI nothing in Linux routes RP1 interrupts or selects pin functions
+// (the devicetree pinctrl states and the RP1 MFD driver do that on DT
+// boots), and Windows' rp1-service does its own. So for an ACPI Linux:
+// enable the RP1 PCIe MSI-X vectors of the devices the ACPI tables describe
+// for Linux, and route I2C1 (GPIO2 SDA, GPIO3 SCL: function 3) with the
+// 12 mA drive and pull-up of the upstream RP1 I2C pin states. Other header
+// pins are left to the OS.
+//
+// Ported from mjallen18/edk2-platforms 1fa981f7db (Rp1BusDxe.c).
+//
+#define RP1_GPIO_FUNCSEL_MASK  0x0000001f
+#define RP1_GPIO_OUTOVER_MASK  0x00003000
+#define RP1_GPIO_OEOVER_MASK   0x0000c000
+#define RP1_GPIO_INOVER_MASK   0x00030000
+#define RP1_GPIO_FSEL_I2C1     0x03
+
+#define RP1_PAD_PULL_MASK      0x0000000c
+#define RP1_PAD_IN_ENABLE      0x00000040
+#define RP1_PAD_OUT_DISABLE    0x00000080
+#define RP1_PAD_DRIVE_MASK     0x00000030
+#define RP1_PAD_DRIVE_12MA     0x00000030
+#define RP1_PAD_PULL_UP        0x00000008
+
+#define RP1_I2C1_SDA_PIN       2
+#define RP1_I2C1_SCL_PIN       3
+
+STATIC
+VOID
+Rp1SetBank0PinFunction (
+  IN EFI_PHYSICAL_ADDRESS  Base,
+  IN UINT32                Pin,
+  IN UINT32                Function
+  )
+{
+  UINT32  Ctrl;
+  UINT32  Pad;
+
+  Pad  = MmioRead32 (Base + RP1_PADS_BANK0_BASE + 0x04 + (Pin * 4));
+  Pad &= ~(RP1_PAD_PULL_MASK | RP1_PAD_DRIVE_MASK | RP1_PAD_OUT_DISABLE);
+  Pad |= RP1_PAD_IN_ENABLE | RP1_PAD_DRIVE_12MA | RP1_PAD_PULL_UP;
+  MmioWrite32 (Base + RP1_PADS_BANK0_BASE + 0x04 + (Pin * 4), Pad);
+
+  Ctrl  = MmioRead32 (Base + RP1_IO_BANK0_BASE + 0x04 + (Pin * 8));
+  Ctrl &= ~(RP1_GPIO_FUNCSEL_MASK | RP1_GPIO_OUTOVER_MASK |
+            RP1_GPIO_OEOVER_MASK | RP1_GPIO_INOVER_MASK);
+  Ctrl |= Function;
+  MmioWrite32 (Base + RP1_IO_BANK0_BASE + 0x04 + (Pin * 8), Ctrl);
+}
+
+VOID
+Rp1PrepareForAcpiLinuxBoot (
+  IN EFI_PHYSICAL_ADDRESS  PeripheralBase
+  )
+{
+  UINTN         Index;
+  STATIC CONST  UINT32  Interrupts[] = {
+    RP1_INT_ETH,
+    RP1_INT_I2C1,
+    RP1_INT_IO_BANK0,
+    RP1_INT_IO_BANK1,
+    RP1_INT_IO_BANK2,
+  };
+
+  if (PeripheralBase == 0) {
+    return;
+  }
+
+  for (Index = 0; Index < ARRAY_SIZE (Interrupts); Index++) {
+    MmioWrite32 (
+      PeripheralBase + RP1_PCIE_REG_SET + RP1_PCIE_MSIX_CFG (Interrupts[Index]),
+      RP1_PCIE_MSIX_CFG_ENABLE
+      );
+  }
+
+  Rp1SetBank0PinFunction (PeripheralBase, RP1_I2C1_SDA_PIN, RP1_GPIO_FSEL_I2C1);
+  Rp1SetBank0PinFunction (PeripheralBase, RP1_I2C1_SCL_PIN, RP1_GPIO_FSEL_I2C1);
 }
