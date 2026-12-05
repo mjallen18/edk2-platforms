@@ -302,7 +302,10 @@ LibRtcInitialize (
 
   //
   // Initialize an unset clock. Epoch zero is a valid EFI_TIME, so check the
-  // actual epoch date rather than IsTimeValid() alone.
+  // actual epoch date rather than IsTimeValid() alone. An RTC that lost power
+  // counts up from zero, so it is small but nonzero by the time it is read;
+  // nothing real predates the firmware's build epoch, so seed anything
+  // earlier than that.
   //
   Status = LibGetTime (&Time, NULL);
   if (EFI_ERROR(Status)) {
@@ -310,7 +313,7 @@ LibRtcInitialize (
     return Status;
   }
 
-  if (!IsTimeValid (&Time) || (EfiTimeToEpoch (&Time) == 0)) {
+  if (!IsTimeValid (&Time) || (EfiTimeToEpoch (&Time) < BUILD_EPOCH)) {
     EpochToEfiTime (BUILD_EPOCH, &Time);
     Status = LibSetTime (&Time);
     if (EFI_ERROR(Status)) {
