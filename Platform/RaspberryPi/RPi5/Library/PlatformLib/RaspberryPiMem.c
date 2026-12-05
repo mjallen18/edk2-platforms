@@ -33,9 +33,18 @@ STATIC RPI_MEMORY_REGION_INFO   VirtualMemoryInfo[MAX_VIRTUAL_MEMORY_MAP_DESCRIP
                        FixedPcdGet32(PcdFlashNvStorageFtwSpareSize) +  \
                        FixedPcdGet32(PcdNvStorageEventLogSize))
 
-#define VariablesBase (FixedPcdGet64(PcdFdBaseAddress) + \
-                       FixedPcdGet32(PcdFdSize) - \
-                       VariablesSize)
+//
+// Where the variable store actually is (RPi5.fdf). It is not at the end of
+// the FD in the 4 MiB layout (a reserved 64 KiB follows it), and a runtime
+// region that misses part of it makes runtime SetVariable fault.
+//
+#define VariablesBase (FixedPcdGet32(PcdNvStorageVariableBase))
+
+STATIC_ASSERT (
+  FixedPcdGet32 (PcdNvStorageVariableBase) + VariablesSize <=
+    FixedPcdGet32 (PcdFdtBaseAddress),
+  "variable store must end at or before the DTB"
+  );
 
 /**
   Return the Virtual Memory Map of your platform
@@ -94,7 +103,7 @@ ArmPlatformGetVirtualMemoryMap (
   // Firmware Volume
   VirtualMemoryTable[Index].PhysicalBase    = FixedPcdGet64 (PcdFdBaseAddress);
   VirtualMemoryTable[Index].VirtualBase     = VirtualMemoryTable[Index].PhysicalBase;
-  VirtualMemoryTable[Index].Length          = FixedPcdGet32 (PcdFdSize) - VariablesSize;
+  VirtualMemoryTable[Index].Length          = VariablesBase - VirtualMemoryTable[Index].PhysicalBase;
   VirtualMemoryTable[Index].Attributes      = ARM_MEMORY_REGION_ATTRIBUTE_WRITE_BACK;
   VirtualMemoryInfo[Index].Type             = RPI_MEM_RESERVED_REGION;
   VirtualMemoryInfo[Index++].Name           = L"FD";
@@ -102,7 +111,8 @@ ArmPlatformGetVirtualMemoryMap (
   // Variable Volume
   VirtualMemoryTable[Index].PhysicalBase    = VariablesBase;
   VirtualMemoryTable[Index].VirtualBase     = VirtualMemoryTable[Index].PhysicalBase;
-  VirtualMemoryTable[Index].Length          = VariablesSize;
+  // Up to the DTB: the store and the reserved space after it.
+  VirtualMemoryTable[Index].Length          = FixedPcdGet32 (PcdFdtBaseAddress) - VariablesBase;
   VirtualMemoryTable[Index].Attributes      = ARM_MEMORY_REGION_ATTRIBUTE_WRITE_BACK;
   VirtualMemoryInfo[Index].Type             = RPI_MEM_RUNTIME_REGION;
   VirtualMemoryInfo[Index++].Name           = L"FD Variables";
