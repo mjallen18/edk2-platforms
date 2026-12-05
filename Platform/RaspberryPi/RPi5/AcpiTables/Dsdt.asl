@@ -129,6 +129,7 @@ DefinitionBlock ("Dsdt.aml", "DSDT", 2, "RPIFDN", "RPI5    ", 4)
 
     Include ("Bcm2712Peripherals.asi")
     Include ("PlatformServices.asi")
+    Include ("LinuxOnly.asi")
 
     //
     // PCIe Root Complexes
@@ -227,6 +228,7 @@ DefinitionBlock ("Dsdt.aml", "DSDT", 2, "RPIFDN", "RPI5    ", 4)
       Include ("Rp1.asi")
       Include ("Rp1Peripherals.asi")
       Include ("Rp1Services.asi")
+      Include ("Rp1LinuxFans.asi")
     }
 
     Include ("Rp1Header.asi")

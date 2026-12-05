@@ -49,4 +49,27 @@
 #define BCM2712_BRCMSTB_PCIE_MEM64_SIZE                   0x300000000
 #define BCM2712_BRCMSTB_PCIE_COUNT                        3
 
+//
+// Blocks the Linux-only ACPI devices describe (LinuxOnly.asi).
+//
+#define BCM2712_FW_MAILBOX_BASE                           0x107c013880
+#define BCM2712_FW_MAILBOX_LENGTH                         0x40
+#define BCM2712_PM_BASE                                   0x107d200000
+#define BCM2712_PM_LENGTH                                 0x604
+#define BCM2712_AVS_MONITOR_BASE                          0x107d542000
+#define BCM2712_AVS_MONITOR_LENGTH                        0xF00
+#define BCM2712_AVS_MONITOR_TEMP_STATUS_OFFSET            0x200
+#define BCM2712_AVS_MONITOR_TEMP_VALID_MASK               0x00010400
+#define BCM2712_AVS_MONITOR_TEMP_DATA_MASK                0x000003FF
+#define BCM2712_AVS_MONITOR_TEMP_OFFSET_MC                450000
+#define BCM2712_AVS_MONITOR_TEMP_SLOPE_MC                 550
+#define BCM2712_V3D_HUB_BASE                              0x1002000000
+#define BCM2712_V3D_HUB_LENGTH                            0x4000
+#define BCM2712_V3D_CORE0_BASE                            0x1002008000
+#define BCM2712_V3D_CORE0_LENGTH                          0x6000
+#define BCM2712_V3D_SMS_BASE                              0x1002030800
+#define BCM2712_V3D_SMS_LENGTH                            0x700
+#define BCM2712_V3D_CORE_INTERRUPT                        281   // GIC_SPI 249 + 32
+#define BCM2712_V3D_HUB_INTERRUPT                         282   // GIC_SPI 250 + 32
+
 #endif // __BCM2712_H__

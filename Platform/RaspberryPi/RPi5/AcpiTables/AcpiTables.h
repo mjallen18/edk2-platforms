@@ -46,6 +46,19 @@
 //
 // Device resource helpers
 //
+//
+// _STA of a device only Linux drives: absent when Windows is booting (\WOSF,
+// set at ExitBootServices), because a Windows driver owns its hardware
+// through another device and Windows' resource arbiter rejects overlaps.
+//
+#define LINUX_ONLY_STA                                          \
+  Method (_STA, 0, NotSerialized) {                             \
+    If (\WOSF) {                                                \
+      Return (0)                                                \
+    }                                                           \
+    Return (0xF)                                                \
+  }
+
 #define QWORDMEMORY_BUF(Index, ResourceType)                    \
   QWordMemory (ResourceType,,                                   \
     MinFixed, MaxFixed, NonCacheable, ReadWrite,                \
