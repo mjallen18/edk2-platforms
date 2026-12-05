@@ -55,7 +55,13 @@
 #define BCM2712_FW_MAILBOX_BASE                           0x107c013880
 #define BCM2712_FW_MAILBOX_LENGTH                         0x40
 #define BCM2712_PM_BASE                                   0x107d200000
-#define BCM2712_PM_LENGTH                                 0x604
+//
+// The range PM00 claims for Windows: WDT0 must claim exactly this. A larger
+// claim from the same base makes Linux nest PM00 inside it and refuse the
+// bcm2835-pm request (-EBUSY), so the watchdog never registers. It covers the
+// watchdog registers (0x1c-0x24) and PM_GRAFX_2712 (0x304) V3D0 uses.
+//
+#define BCM2712_PM_LENGTH                                 0x308
 #define BCM2712_AVS_MONITOR_BASE                          0x107d542000
 #define BCM2712_AVS_MONITOR_LENGTH                        0xF00
 #define BCM2712_AVS_MONITOR_TEMP_STATUS_OFFSET            0x200
