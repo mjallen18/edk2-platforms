@@ -175,11 +175,12 @@ Device (V3D0) {
   }
 } // Device (V3D0)
 
-// Windows can use this device for passive logical-processor idling.
+// Processor aggregator for TZ00's passive cooling (_TZD). damian's tables
+// have none and Windows was validated without one, so it is Linux-only.
 Device (PAG0) {
   Name (_HID, "ACPI000C")
   Name (_UID, 0x0)
-  Name (_STA, 0xF)
+  LINUX_ONLY_STA
   Name (_PUR, Package () { 1, 0 })
 }
 
