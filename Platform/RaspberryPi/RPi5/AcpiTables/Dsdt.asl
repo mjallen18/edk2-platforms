@@ -16,6 +16,15 @@
 DefinitionBlock ("Dsdt.aml", "DSDT", 2, "RPIFDN", "RPI5    ", 4)
 {
   External (\_SB.DGRF.NODS, PkgObj)
+
+  //
+  // OS flag, 1 when Windows is booting: AcpiOsBootHandler sets it at
+  // ExitBootServices, when winload made the call. Devices that only Linux
+  // drives (their hardware has a Windows driver elsewhere in this table)
+  // return 0 from _STA when it is set. Declared without a root prefix and
+  // as Zero so AcpiUpdateSdtNameInteger can find and flip it in place.
+  //
+  Name (WOSF, 0)
   Scope (\_SB_)
   {
     Device (CPU0) {

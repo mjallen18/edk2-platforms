@@ -641,6 +641,8 @@ AcpiOsBootHandler (
 
   AcpiFixupPcieEcam (OsType);
 
+  AcpiUpdateSdtNameInteger (mDsdtTable, "WOSF", (OsType == AcpiOsWindows) ? 1 : 0);
+
   AcpiUpdateChecksum ((UINT8 *)mDsdtTable, mDsdtTable->Length);
 }
 
