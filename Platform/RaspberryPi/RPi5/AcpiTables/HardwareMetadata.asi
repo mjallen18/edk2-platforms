@@ -18,7 +18,17 @@
 BCM_METADATA (GPU0)
 BCM_METADATA (HEVC)
 BCM_METADATA (PM00)
-BCM_METADATA (RNG0)
+// Linux drives the RNG200 too (bcm2711-rng200 via _CID PRP0001).
+Scope (RNG0) {
+  Method (_HRV) { Return (\_SB.SREV) }
+  Name (_DSD, Package () {
+    ToUUID ("daffd814-6eba-4d8c-8a91-bc9bbf4aa301"),
+    Package () {
+      RPI_GRAPH_PROPERTIES,
+      Package () { "compatible", "brcm,bcm2711-rng200" }
+    }
+  })
+}
 BCM_METADATA (THM0)
 BCM_METADATA (BTU0)
 BCM_METADATA (BTH0)

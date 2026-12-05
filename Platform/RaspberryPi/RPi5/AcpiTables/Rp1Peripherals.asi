@@ -36,6 +36,20 @@
     Package () { RP1_IRQ_PROPERTIES (Irq) }                     \
   })
 
+//
+// Devices Linux drives as well: _CID "PRP0001" plus a "compatible" in the
+// same device-properties package makes Linux match its devicetree driver.
+// Windows ignores both.
+//
+#define RP1_DEVICE_IRQ_LINUX(Irq, Compatible)                   \
+  Name (_DSD, Package () {                                      \
+    ToUUID ("daffd814-6eba-4d8c-8a91-bc9bbf4aa301"),             \
+    Package () {                                                \
+      RP1_IRQ_PROPERTIES (Irq),                                  \
+      Package () { "compatible", Compatible }                    \
+    }                                                           \
+  })
+
 #define RP1_VIDEO_IRQ(Irq)                                      \
   Name (_DSD, Package () {                                     \
     ToUUID ("daffd814-6eba-4d8c-8a91-bc9bbf4aa301"),            \
@@ -63,6 +77,7 @@
 
 Device (ETH0) {
   RP1_DEVICE_INFO ("RPI0001", 0x0, "RP1 Gigabit Ethernet (Cadence GEM)")
+  Name (_CID, "PRP0001")
   Name (_CLS, Package () { 0x02, 0x00, 0x00 })
   Name (_DEP, Package () { \_SB.RP1B.IRQ0 })
 
@@ -76,11 +91,25 @@ Device (ETH0) {
     Return (RBUF)
   }
 
-  RP1_DEVICE_IRQ (0x6)
+  Name (_DSD, Package () {
+    ToUUID ("daffd814-6eba-4d8c-8a91-bc9bbf4aa301"),
+    Package () {
+      RP1_IRQ_PROPERTIES (0x6),
+      // Linux macb (with the rpi-uefi-nix ACPI patch): the upstream RP1
+      // devicetree compatible, PHY mode, and the clock rates it would take
+      // from the clock framework (pclk sets the MDC divider).
+      Package () { "compatible", "raspberrypi,rp1-gem" },
+      Package () { "phy-mode", "rgmii-id" },
+      Package () { "pclk-frequency", 200000000 },
+      Package () { "hclk-frequency", 200000000 },
+      Package () { "tsu-clock-frequency", 50000000 }
+    }
+  })
 }
 
 Device (GPI0) {
   RP1_DEVICE_INFO ("RPI0002", 0x0, "RP1 GPIO and pin control")
+  Name (_CID, "PRP0001")
   Name (_DEP, Package () { \_SB.RP1B.IRQ0 })
 
   Method (_CRS, 0, Serialized) {
@@ -102,7 +131,8 @@ Device (GPI0) {
     Package () {
       Package () { "raspberrypi,rp1-interrupts", Package () { 0x0, 0x1, 0x2 } },
       Package () { "raspberrypi,interrupt-controller", "\\_SB.RP1B.IRQ0" },
-      Package () { "raspberrypi,platform-description", "\\_SB.DGRF" }
+      Package () { "raspberrypi,platform-description", "\\_SB.DGRF" },
+      Package () { "compatible", "raspberrypi,rp1-gpio" }
     }
   })
 }
@@ -139,7 +169,7 @@ Device (DMA0) {
 #define RP1_HEADER_I2C(Dev, Uid, Offset, Irq, Sda, Scl) \
   Device (Dev) {                                               \
     RP1_DEVICE_INFO ("RPI0005", Uid, "RP1 header I2C controller") \
-    Name (_CID, "RPI0050")                                    \
+    Name (_CID, Package () { "RPI0050", "PRP0001" })          \
     Name (_DEP, Package () { \_SB.RP1B.IRQ0, \_SB.RP1B.CLK0, \_SB.RP1B.GPI0 }) \
     Method (_CRS, 0, Serialized) {                             \
       Name (RBUF, ResourceTemplate () {                        \
@@ -151,7 +181,12 @@ Device (DMA0) {
       RP1_INTERRUPT_SET (99)                                   \
       Return (RBUF)                                           \
     }                                                          \
-    RP1_DEVICE_IRQ (Irq)                                       \
+    RP1_DEVICE_IRQ_LINUX (Irq, "snps,designware-i2c")          \
+    /* Linux's DesignWare driver has no clock under ACPI to derive the SCL  \
+       counts from RP1_CLK_SYS (200 MHz): these are what it computes on a   \
+       devicetree boot (100/400 kHz, 100 ns fall time, no SDA hold).  */    \
+    Method (SSCN, 0) { Return (Package () { 857, 959, 0 }) }   \
+    Method (FMCN, 0) { Return (Package () { 177, 279, 0 }) }   \
   }
 
 RP1_HEADER_I2C (I2C0, 0, RP1_I2C0_BASE, 0x7, 8, 9)

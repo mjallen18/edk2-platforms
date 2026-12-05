@@ -208,6 +208,7 @@ Device (PM00) {
 
 Device (RNG0) {
   Name (_HID, "RPI1014")
+  Name (_CID, "PRP0001")
   Name (_UID, 0)
   Name (_DDN, "BCM2712 RNG200 random number generator")
   Name (_STA, 0x0F)
