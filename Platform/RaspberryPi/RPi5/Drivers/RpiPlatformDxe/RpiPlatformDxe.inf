@@ -59,6 +59,7 @@
   gRpiPlatformFormSetGuid
   gEfiEventExitBootServicesGuid
   gEfiEventReadyToBootGuid
+  gEfiRtPropertiesTableGuid                   ## PRODUCES
 
 [Protocols]
   gEfiAcpiSdtProtocolGuid                     ## CONSUMES

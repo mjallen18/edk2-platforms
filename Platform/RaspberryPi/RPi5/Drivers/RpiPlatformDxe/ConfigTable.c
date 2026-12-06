@@ -8,6 +8,7 @@
 
 #include <Guid/EventGroup.h>
 #include <Guid/RpiPlatformFormSetGuid.h>
+#include <Guid/RtPropertiesTable.h>
 #include <IndustryStandard/Acpi.h>
 #include <IndustryStandard/SerialPortConsoleRedirectionTable.h>
 #include <IndustryStandard/Pci.h>
@@ -55,6 +56,7 @@ STATIC BOOLEAN                      mPrepareRp1OnExitBootServices;
 STATIC EFI_ACPI_SDT_PROTOCOL        *mAcpiSdtProtocol;
 STATIC EFI_ACPI_DESCRIPTION_HEADER  *mDsdtTable;
 STATIC EFI_PHYSICAL_ADDRESS         mRp1PeripheralBase;
+STATIC EFI_RT_PROPERTIES_TABLE      *mRtProperties;
 
 STATIC UINT64  mAcpiPciMem32Base;
 STATIC UINT64  mAcpiPciMem32Size;
@@ -677,6 +679,77 @@ FindPeImageBase (
   return Base;
 }
 
+//
+// Every runtime service, as an OS assumes without this table.
+//
+#define RT_SUPPORTED_ALL  (EFI_RT_SUPPORTED_GET_TIME |                        \
+                           EFI_RT_SUPPORTED_SET_TIME |                        \
+                           EFI_RT_SUPPORTED_GET_WAKEUP_TIME |                 \
+                           EFI_RT_SUPPORTED_SET_WAKEUP_TIME |                 \
+                           EFI_RT_SUPPORTED_GET_VARIABLE |                    \
+                           EFI_RT_SUPPORTED_GET_NEXT_VARIABLE_NAME |          \
+                           EFI_RT_SUPPORTED_SET_VARIABLE |                    \
+                           EFI_RT_SUPPORTED_SET_VIRTUAL_ADDRESS_MAP |         \
+                           EFI_RT_SUPPORTED_CONVERT_POINTER |                 \
+                           EFI_RT_SUPPORTED_GET_NEXT_HIGH_MONOTONIC_COUNT |   \
+                           EFI_RT_SUPPORTED_RESET_SYSTEM |                    \
+                           EFI_RT_SUPPORTED_UPDATE_CAPSULE |                  \
+                           EFI_RT_SUPPORTED_QUERY_CAPSULE_CAPABILITIES |      \
+                           EFI_RT_SUPPORTED_QUERY_VARIABLE_INFO)
+
+#define RT_SUPPORTED_TIME  (EFI_RT_SUPPORTED_GET_TIME |                       \
+                            EFI_RT_SUPPORTED_SET_TIME |                       \
+                            EFI_RT_SUPPORTED_GET_WAKEUP_TIME |                \
+                            EFI_RT_SUPPORTED_SET_WAKEUP_TIME)
+
+/**
+  Publish an EFI_RT_PROPERTIES_TABLE advertising every runtime service,
+  so that ExitBootServices can withdraw the time services from Linux.
+**/
+STATIC
+VOID
+InstallRtPropertiesTable (
+  VOID
+  )
+{
+  EFI_STATUS  Status;
+
+  mRtProperties = AllocateRuntimeZeroPool (sizeof (*mRtProperties));
+  if (mRtProperties == NULL) {
+    DEBUG ((DEBUG_ERROR, "%a: out of memory\n", __func__));
+    return;
+  }
+
+  mRtProperties->Version                  = EFI_RT_PROPERTIES_TABLE_VERSION;
+  mRtProperties->Length                   = sizeof (*mRtProperties);
+  mRtProperties->RuntimeServicesSupported = RT_SUPPORTED_ALL;
+
+  Status = gBS->InstallConfigurationTable (&gEfiRtPropertiesTableGuid, mRtProperties);
+  if (EFI_ERROR (Status)) {
+    DEBUG ((DEBUG_ERROR, "%a: %r\n", __func__, Status));
+    FreePool (mRtProperties);
+    mRtProperties = NULL;
+  }
+}
+
+/**
+  An ACPI Linux takes the VideoCore mailbox over from the runtime services
+  (MBX0's _DSM handoff) and reads the RTC through RTC0. From then on the
+  time services fail, so don't advertise them to it. Windows keeps the
+  table as installed. The Linux EFI stub reads the table before
+  ExitBootServices, only for SetVirtualAddressMap, which stays set.
+**/
+STATIC
+VOID
+WithdrawTimeServices (
+  VOID
+  )
+{
+  if (mRtProperties != NULL) {
+    mRtProperties->RuntimeServicesSupported &= ~RT_SUPPORTED_TIME;
+  }
+}
+
 STATIC CHAR8 mWinLoadNameStr[] = "winload";
 #define PDB_NAME_MAX_LENGTH   256
 
@@ -752,6 +825,7 @@ AcpiExitBootServicesHook (
     AcpiOsBootHandler (OsType);
     if (OsType != AcpiOsWindows) {
       Rp1PrepareForAcpiLinuxBoot (mRp1PeripheralBase);
+      WithdrawTimeServices ();
     }
   }
 
@@ -901,6 +975,7 @@ ApplyConfigTableVariables (
   }
 
   if (mIsAcpiEnabled) {
+    InstallRtPropertiesTable ();
     mOriginalExitBootServices = gBS->ExitBootServices;
     gBS->ExitBootServices = AcpiExitBootServicesHook;
   }
