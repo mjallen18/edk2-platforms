@@ -121,8 +121,12 @@ InitGpioPinctrls (
 // sdhci-acpi does not follow that reference, so firmware hands the host over
 // ready: SD pin mode, card forced present (the chip is soldered down), and
 // the 50 MHz strap overridden as Linux's sdhci-brcmstb does for UHS modes.
-// Read-modify-write keeps the bits a devicetree boot's sdhci-brcmstb
-// expects to find, since it programs the same registers again.
+// CTRL and MAX_50MHZ_MODE are read-modify-written exactly as sdhci-brcmstb
+// does on a devicetree boot; SD_PIN_SEL and CQ_CAPABILITY, which it leaves
+// alone, get the values this platform's earlier firmware set.
+//
+// Nothing here talks to the Wi-Fi chip, so there is no need to wait for it
+// to power up after WL_ON: the OS driver probes the host long after.
 //
 STATIC
 VOID
@@ -133,9 +137,6 @@ InitWifiSdioHost (
   EFI_PHYSICAL_ADDRESS  Cfg;
 
   Cfg = BCM2712_BRCMSTB_SDIO2_CFG_BASE;
-
-  // Let the chip power up after WL_ON (the Wi-Fi startup delay).
-  gBS->Stall (150 * 1000);
 
   MmioAndThenOr32 (
     Cfg + BCM2712_SDIO_CFG_SD_PIN_SEL,
