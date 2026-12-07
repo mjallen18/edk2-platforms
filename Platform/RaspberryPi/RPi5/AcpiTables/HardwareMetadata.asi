@@ -30,13 +30,47 @@ Scope (RNG0) {
   })
 }
 BCM_METADATA (THM0)
-BCM_METADATA (BTU0)
-BCM_METADATA (BTH0)
+// clock-frequency is patched from the boot DT, as UCKH is.
+Scope (BTU0) {
+  Method (_HRV) { Return (\_SB.SREV) }
+  Name (_DSD, Package () {
+    ToUUID ("daffd814-6eba-4d8c-8a91-bc9bbf4aa301"),
+    Package () {
+      RPI_GRAPH_PROPERTIES,
+      Package () { "clock-frequency", ACPI_PATCH_DWORD_VALUE }
+    }
+  })
+}
+// The devicetree binding's properties for Linux's hci_bcm. local-bd-address
+// is patched from the boot DT in its byte order (least significant first),
+// or to zeros, which Linux ignores, when the DT has none.
+Scope (BTH0) {
+  Method (_HRV) { Return (\_SB.SREV) }
+  Name (_DSD, Package () {
+    ToUUID ("daffd814-6eba-4d8c-8a91-bc9bbf4aa301"),
+    Package () {
+      RPI_GRAPH_PROPERTIES,
+      Package () { "shutdown-gpios", Package () { ^BTH0, 0, 0, 0 } },
+      Package () { "max-speed", 3000000 },
+      Package () { "local-bd-address", ACPI_PATCH_BD_ADDRESS_BUFFER }
+    }
+  })
+}
 BCM_METADATA (I2CA)
 BCM_METADATA (SPIA)
 BCM_METADATA (USB0)
 BCM_METADATA (SOCB.MBX0)
-BCM_METADATA (GIO0)
+// Linux's gpio-brcmstb sizes the banks from brcm,gpio-bank-widths, as on DT.
+Scope (GIO0) {
+  Method (_HRV) { Return (\_SB.SREV) }
+  Name (_DSD, Package () {
+    ToUUID ("daffd814-6eba-4d8c-8a91-bc9bbf4aa301"),
+    Package () {
+      RPI_GRAPH_PROPERTIES,
+      Package () { "brcm,gpio-bank-widths", Package () { 32, 22 } }
+    }
+  })
+}
 
 Scope (GIO1) {
   Method (_HRV) { Return (\_SB.SREV) }
@@ -45,7 +79,8 @@ Scope (GIO1) {
     Package () {
       RPI_GRAPH_PROPERTIES,
       Package () { "raspberrypi,bank0-data-access", "acpi-dsm" },
-      Package () { "raspberrypi,reserved-output-mask", 8 }
+      Package () { "raspberrypi,reserved-output-mask", 8 },
+      Package () { "brcm,gpio-bank-widths", Package () { 17, 6 } }
     }
   })
 }

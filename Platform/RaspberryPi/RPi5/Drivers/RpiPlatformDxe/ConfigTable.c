@@ -286,6 +286,65 @@ FixupUart:
   }
 }
 
+//
+// Placeholder values of patched _DSD properties (AcpiTables.h).
+//
+#define DSD_PATCH_DWORD_VALUE  0xABCDEF01
+STATIC CONST UINT8  mDsdPatchBdAddress[6] = { 0x89, 0x67, 0x45, 0x23, 0x01, 0xEF };
+
+//
+// A _DSD property's value starts at most this many bytes after its name
+// string: one for a DWord prefix, four for a short Buffer's opcode, package
+// length and size.
+//
+#define DSD_VALUE_PREFIX_MAX  4
+
+//
+// Replace the placeholder value of a _DSD property, found by its name and
+// the placeholder's bytes, in place. Like AcpiUpdateSdtNameInteger, leaves
+// the checksum to the caller.
+//
+STATIC
+EFI_STATUS
+AcpiUpdateSdtDsdValue (
+  IN  EFI_ACPI_DESCRIPTION_HEADER  *AcpiTable,
+  IN  CONST CHAR8                  *Name,
+  IN  CONST VOID                   *Placeholder,
+  IN  CONST VOID                   *Value,
+  IN  UINTN                        Size
+  )
+{
+  UINT8  *SdtPtr;
+  UINTN  NameSize;
+  UINTN  Index;
+  UINTN  Offset;
+
+  SdtPtr   = (UINT8 *)AcpiTable;
+  NameSize = AsciiStrSize (Name);
+  for (Index = 0;
+       Index + 1 + NameSize + DSD_VALUE_PREFIX_MAX + Size <= AcpiTable->Length;
+       Index++)
+  {
+    if ((SdtPtr[Index] != AML_STRING_PREFIX) ||
+        (CompareMem (SdtPtr + Index + 1, Name, NameSize) != 0))
+    {
+      continue;
+    }
+
+    for (Offset = Index + 1 + NameSize + 1;
+         Offset <= Index + 1 + NameSize + DSD_VALUE_PREFIX_MAX;
+         Offset++)
+    {
+      if (CompareMem (SdtPtr + Offset, Placeholder, Size) == 0) {
+        CopyMem (SdtPtr + Offset, Value, Size);
+        return EFI_SUCCESS;
+      }
+    }
+  }
+
+  return EFI_NOT_FOUND;
+}
+
 STATIC VOID
 DsdtFixupBluetooth (EFI_ACPI_SDT_PROTOCOL *AcpiSdtProtocol, EFI_ACPI_HANDLE TableHandle)
 {
@@ -297,8 +356,10 @@ DsdtFixupBluetooth (EFI_ACPI_SDT_PROTOCOL *AcpiSdtProtocol, EFI_ACPI_HANDLE Tabl
   INT32 Length;
   UINT32 Clock;
   UINT64 BdAddress;
+  UINT32 DsdPatchClock;
   EFI_STATUS Status;
 
+  DsdPatchClock = DSD_PATCH_DWORD_VALUE;
   Clock = 0;
   BdAddress = 0;
   Fdt = FdtPlatformGetBase ();
@@ -335,6 +396,16 @@ DsdtFixupBluetooth (EFI_ACPI_SDT_PROTOCOL *AcpiSdtProtocol, EFI_ACPI_HANDLE Tabl
   Status = AcpiAmlObjectUpdateInteger (AcpiSdtProtocol, TableHandle,
              "\\_SB.BTH0.BADR", BdAddress);
   ASSERT_EFI_ERROR (Status);
+
+  // The same values as _DSD properties, for Linux. BdAddress holds the DT's
+  // bytes in order, which is also the order local-bd-address takes.
+  Status = AcpiUpdateSdtDsdValue (mDsdtTable, "clock-frequency",
+             &DsdPatchClock, &Clock, sizeof (Clock));
+  ASSERT_EFI_ERROR (Status);
+  Status = AcpiUpdateSdtDsdValue (mDsdtTable, "local-bd-address",
+             mDsdPatchBdAddress, &BdAddress, sizeof (mDsdPatchBdAddress));
+  ASSERT_EFI_ERROR (Status);
+  AcpiUpdateChecksum ((UINT8 *)mDsdtTable, mDsdtTable->Length);
   DEBUG ((DEBUG_INFO, "%a: UART clock %u Hz, Bluetooth identity %a.\n",
           __func__, Clock, (BdAddress != 0) ? "present" : "unavailable"));
 }
