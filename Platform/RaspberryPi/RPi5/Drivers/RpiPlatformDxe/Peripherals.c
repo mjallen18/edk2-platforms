@@ -13,6 +13,7 @@
 #include <Library/DebugLib.h>
 #include <Library/FdtLib.h>
 #include <Library/FdtPlatformLib.h>
+#include <Library/IoLib.h>
 #include <Library/UefiBootServicesTableLib.h>
 #include <Library/UefiRuntimeServicesTableLib.h>
 #include <Protocol/BrcmStbSdhciDevice.h>
@@ -114,6 +115,50 @@ InitGpioPinctrls (
   return EFI_SUCCESS;
 }
 
+//
+// Bring up the Wi-Fi SDIO host's configuration block. ACPI points the host
+// (SDC1) at a configuration device for the OS driver to program, but Linux's
+// sdhci-acpi does not follow that reference, so firmware hands the host over
+// ready: SD pin mode, card forced present (the chip is soldered down), and
+// the 50 MHz strap overridden as Linux's sdhci-brcmstb does for UHS modes.
+// Read-modify-write keeps the bits a devicetree boot's sdhci-brcmstb
+// expects to find, since it programs the same registers again.
+//
+STATIC
+VOID
+InitWifiSdioHost (
+  VOID
+  )
+{
+  EFI_PHYSICAL_ADDRESS  Cfg;
+
+  Cfg = BCM2712_BRCMSTB_SDIO2_CFG_BASE;
+
+  // Let the chip power up after WL_ON (the Wi-Fi startup delay).
+  gBS->Stall (150 * 1000);
+
+  MmioAndThenOr32 (
+    Cfg + BCM2712_SDIO_CFG_SD_PIN_SEL,
+    (UINT32)~BCM2712_SDIO_CFG_SD_PIN_SEL_MASK,
+    BCM2712_SDIO_CFG_SD_PIN_SEL_SD
+    );
+  MmioAndThenOr32 (
+    Cfg + BCM2712_SDIO_CFG_MAX_50MHZ_MODE,
+    (UINT32)~BCM2712_SDIO_CFG_MAX_50MHZ_MODE_ENABLE,
+    BCM2712_SDIO_CFG_MAX_50MHZ_MODE_STRAP_OVERRIDE
+    );
+  // Command queue timer clock: 200 in units of 1 MHz (multiplier 3).
+  MmioWrite32 (
+    Cfg + BCM2712_SDIO_CFG_CQ_CAPABILITY,
+    (3U << BCM2712_SDIO_CFG_CQ_CAPABILITY_FMUL_SHIFT) | 200
+    );
+  MmioAndThenOr32 (
+    Cfg + BCM2712_SDIO_CFG_CTRL,
+    (UINT32)~BCM2712_SDIO_CFG_CTRL_SDCD_N_TEST_LEV,
+    BCM2712_SDIO_CFG_CTRL_SDCD_N_TEST_EN
+    );
+}
+
 BCM2712_PCIE_PLATFORM_PROTOCOL  mPciePlatform = {
   .Mem32BusBase = PCI_RESERVED_MEM32_BASE,
   .Mem32Size    = PCI_RESERVED_MEM32_SIZE,
@@ -166,6 +211,8 @@ SetupPeripherals (
   if (EFI_ERROR (Status)) {
     return Status;
   }
+
+  InitWifiSdioHost ();
 
   Status = RegisterSdControllers ();
   if (EFI_ERROR (Status)) {
