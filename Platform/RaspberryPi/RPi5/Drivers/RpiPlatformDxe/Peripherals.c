@@ -108,6 +108,18 @@ InitGpioPinctrls (
   GpioSetFunction (BCM2712_GIO, 35, IsD0 ? GIO_D0_PIN35_ALT_SD2 : GIO_PIN35_ALT_SD2);
   GpioSetPull (BCM2712_GIO, 35, BCM2712_GPIO_PIN_PULL_UP);
 
+  // Route the Bluetooth UART (RTS, CTS, TXD, RXD), pulled as the devicetree
+  // does. BT_ON (GPIO 29) stays as reset leaves it: the OS driver powers the
+  // radio up, and must do so with RTS deasserted.
+  GpioSetFunction (BCM2712_GIO, 24, IsD0 ? GIO_D0_PIN24_ALT_UART0 : GIO_PIN24_ALT_UART0);
+  GpioSetPull (BCM2712_GIO, 24, BCM2712_GPIO_PIN_PULL_NONE);
+  GpioSetFunction (BCM2712_GIO, 25, IsD0 ? GIO_D0_PIN25_ALT_UART0 : GIO_PIN25_ALT_UART0);
+  GpioSetPull (BCM2712_GIO, 25, BCM2712_GPIO_PIN_PULL_UP);
+  GpioSetFunction (BCM2712_GIO, 26, IsD0 ? GIO_D0_PIN26_ALT_UART0 : GIO_PIN26_ALT_UART0);
+  GpioSetPull (BCM2712_GIO, 26, BCM2712_GPIO_PIN_PULL_NONE);
+  GpioSetFunction (BCM2712_GIO, 27, IsD0 ? GIO_D0_PIN27_ALT_UART0 : GIO_PIN27_ALT_UART0);
+  GpioSetPull (BCM2712_GIO, 27, BCM2712_GPIO_PIN_PULL_UP);
+
   // wl_on_reg
   GpioWrite (BCM2712_GIO, 28, TRUE);
   GpioSetDirection (BCM2712_GIO, 28, BCM2712_GPIO_PIN_OUTPUT);
