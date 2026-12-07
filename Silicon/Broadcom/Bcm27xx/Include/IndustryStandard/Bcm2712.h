@@ -35,6 +35,21 @@
 #define BCM2712_BRCMSTB_SDIO_HOST_LENGTH                  0x260
 #define BCM2712_BRCMSTB_SDIO_CFG_LENGTH                   0x200
 
+//
+// SDIO configuration block registers (at BCM2712_BRCMSTB_SDIOn_CFG_BASE)
+//
+#define BCM2712_SDIO_CFG_CTRL                             0x0
+#define BCM2712_SDIO_CFG_CTRL_SDCD_N_TEST_EN              BIT31
+#define BCM2712_SDIO_CFG_CTRL_SDCD_N_TEST_LEV             BIT30
+#define BCM2712_SDIO_CFG_SD_PIN_SEL                       0x44
+#define BCM2712_SDIO_CFG_SD_PIN_SEL_MASK                  (BIT1 | BIT0)
+#define BCM2712_SDIO_CFG_SD_PIN_SEL_SD                    BIT1
+#define BCM2712_SDIO_CFG_CQ_CAPABILITY                    0x4C
+#define BCM2712_SDIO_CFG_CQ_CAPABILITY_FMUL_SHIFT         12
+#define BCM2712_SDIO_CFG_MAX_50MHZ_MODE                   0x1AC
+#define BCM2712_SDIO_CFG_MAX_50MHZ_MODE_STRAP_OVERRIDE    BIT31
+#define BCM2712_SDIO_CFG_MAX_50MHZ_MODE_ENABLE            BIT0
+
 #define BCM2712_BRCMSTB_PCIE0_BASE                        0x1000100000
 #define BCM2712_BRCMSTB_PCIE0_CPU_MEM_BASE                0x1700000000
 #define BCM2712_BRCMSTB_PCIE0_CPU_MEM64_BASE              0x1400000000

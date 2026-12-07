@@ -544,6 +544,18 @@ typedef enum {
 } GIO_PIN53_ALT;
 
 //
+// The GIO enums above number the alternate functions as C1 does. D0 drops
+// most of them and renumbers the rest; these are the D0 numbers firmware
+// selects (Linux: bcm2712_d0_gpio_pin_funcs in pinctrl-brcmstb-bcm2712.c).
+//
+#define GIO_D0_PIN30_ALT_SD2  1
+#define GIO_D0_PIN31_ALT_SD2  1
+#define GIO_D0_PIN32_ALT_SD2  1
+#define GIO_D0_PIN33_ALT_SD2  1
+#define GIO_D0_PIN34_ALT_SD2  1
+#define GIO_D0_PIN35_ALT_SD2  1
+
+//
 // General Input/Output Always ON (GIO AON)
 //
 typedef enum {
