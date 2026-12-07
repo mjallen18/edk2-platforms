@@ -554,6 +554,10 @@ typedef enum {
 #define GIO_D0_PIN33_ALT_SD2  1
 #define GIO_D0_PIN34_ALT_SD2  1
 #define GIO_D0_PIN35_ALT_SD2  1
+#define GIO_D0_PIN24_ALT_UART0  4
+#define GIO_D0_PIN25_ALT_UART0  4
+#define GIO_D0_PIN26_ALT_UART0  4
+#define GIO_D0_PIN27_ALT_UART0  4
 
 //
 // General Input/Output Always ON (GIO AON)
