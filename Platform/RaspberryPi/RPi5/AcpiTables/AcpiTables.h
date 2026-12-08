@@ -42,9 +42,11 @@
 #define ACPI_PATCH_DWORD_VALUE  0xABCDEF01
 #define ACPI_PATCH_WORD_VALUE   0xABCD
 #define ACPI_PATCH_BYTE_VALUE   0xAB
-// A 6-byte _DSD buffer the platform driver finds by its contents and
-// patches (RpiPlatformDxe ConfigTable.c holds the same bytes).
-#define ACPI_PATCH_BD_ADDRESS_BUFFER  Buffer (6) { 0x89, 0x67, 0x45, 0x23, 0x01, 0xEF }
+// A _DSD u8 array of 6 the platform driver finds by its contents and
+// patches (RpiPlatformDxe ConfigTable.c holds the same bytes). A package of
+// integers, not a Buffer: Linux ignores a device's whole _DSD if any value
+// is a Buffer.
+#define ACPI_PATCH_BD_ADDRESS_PACKAGE  Package () { 0x89, 0x67, 0x45, 0x23, 0xAB, 0xEF }
 
 //
 // Device resource helpers

@@ -52,7 +52,7 @@ Scope (BTH0) {
       RPI_GRAPH_PROPERTIES,
       Package () { "shutdown-gpios", Package () { ^BTH0, 0, 0, 0 } },
       Package () { "max-speed", 3000000 },
-      Package () { "local-bd-address", ACPI_PATCH_BD_ADDRESS_BUFFER }
+      Package () { "local-bd-address", ACPI_PATCH_BD_ADDRESS_PACKAGE }
     }
   })
 }
