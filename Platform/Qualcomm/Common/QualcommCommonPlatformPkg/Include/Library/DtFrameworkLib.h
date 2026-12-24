@@ -82,7 +82,7 @@ DtFrameworkGetDt (
   @param[in]  BlobId  Slot index (0 .. DTB_MAX_BLOB_ID-1).
 
   @retval  DTB_ERR_NOERROR  Handle registered successfully.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 **/
 INT32
 EFIAPI
@@ -90,6 +90,23 @@ DtFrameworkSetBlobHandle (
   IN CONST VOID  *Blob,
   IN UINTN       BSize,
   IN INT32       BlobId
+  );
+
+/**
+  Retrieve the blob pointer registered for a blob ID.
+
+  @param[out]  Blob    Receives the pointer to the device tree blob
+                       registered via DtFrameworkSetBlobHandle().
+  @param[in]   BlobId  Slot index (0 .. DTB_MAX_BLOB_ID-1).
+
+  @retval  DTB_ERR_NOERROR  Blob pointer returned.
+  @retval  Other            Error code from DTFramework.
+**/
+INT32
+EFIAPI
+DtFrameworkGetBlobHandle (
+  OUT CONST VOID  **Blob,
+  IN  INT32       BlobId
   );
 
 /**
@@ -101,14 +118,14 @@ DtFrameworkSetBlobHandle (
   @param[in]      Name  Full path of the node, e.g. "/soc/uart@0".
 
   @retval  DTB_ERR_NOERROR  Node found and handle populated.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 **/
 INT32
 EFIAPI
 DtFrameworkGetNodeHandle (
   IN OUT DTB_EXTN_NODE_HANDLE  *Node,
-  IN     CONST VOID      *Blob,
-  IN     CHAR8           *Name
+  IN     CONST VOID            *Blob,
+  IN     CHAR8                 *Name
   );
 
 /**
@@ -117,7 +134,7 @@ DtFrameworkGetNodeHandle (
   @param[in,out]  Node  Pointer to the DTB_EXTN_NODE_HANDLE to initialise.
 
   @retval  DTB_ERR_NOERROR  Handle initialised.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 **/
 INT32
 EFIAPI
@@ -132,13 +149,13 @@ DtFrameworkInitRootHandleForDriver (
   @param[in]      Blob  Pointer to the device tree blob.
 
   @retval  DTB_ERR_NOERROR  Handle initialised.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 **/
 INT32
 EFIAPI
 DtFrameworkInitRootHandleForDriverByBlob (
   IN OUT DTB_EXTN_NODE_HANDLE  *Node,
-  IN     CONST VOID      *Blob
+  IN     CONST VOID            *Blob
   );
 
 /**
@@ -148,13 +165,13 @@ DtFrameworkInitRootHandleForDriverByBlob (
   @param[out]  Count  Receives the subnode count.
 
   @retval  DTB_ERR_NOERROR  Count returned.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 **/
 INT32
 EFIAPI
 DtFrameworkGetCountOfSubnodes (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  OUT UINT32          *Count
+  OUT UINT32                *Count
   );
 
 /**
@@ -165,14 +182,65 @@ DtFrameworkGetCountOfSubnodes (
   @param[in]   Count  Number of entries in @Cache.
 
   @retval  DTB_ERR_NOERROR  Cache populated.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 **/
 INT32
 EFIAPI
 DtFrameworkGetCacheOfSubnodes (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
   OUT DTB_EXTN_NODE_HANDLE  *Cache,
-  IN  UINT32          Count
+  IN  UINT32                Count
+  );
+
+/**
+  Copy a node handle.
+
+  @param[out]  Dst  Destination node handle.
+  @param[in]   Src  Source node handle.
+
+  @retval  DTB_ERR_NOERROR  Node handle copied.
+  @retval  Other            Error code from DTFramework.
+**/
+INT32
+EFIAPI
+DtFrameworkNodeCopy (
+  OUT DTB_EXTN_NODE_HANDLE  *Dst,
+  IN  DTB_EXTN_NODE_HANDLE  *Src
+  );
+
+/**
+  Compare two node handles.
+
+  @param[in]  NodeA  First node handle.
+  @param[in]  NodeB  Second node handle.
+
+  @retval  DTB_ERR_NOERROR          NodeA and NodeB refer to the same node.
+  @retval  -DTB_ERR_NODE_DIFFERENT  NodeA and NodeB refer to different nodes.
+  @retval  Other                    Error code from DTFramework.
+**/
+INT32
+EFIAPI
+DtFrameworkNodeCmp (
+  IN  DTB_EXTN_NODE_HANDLE  *NodeA,
+  IN  DTB_EXTN_NODE_HANDLE  *NodeB
+  );
+
+/**
+  Obtain the node handle referenced by a phandle value.
+
+  @param[in]   Node     Node handle within the blob that contains the phandle.
+  @param[in]   Phandle  Phandle value to resolve.
+  @param[out]  Pnode    Receives the handle of the node identified by @Phandle.
+
+  @retval  DTB_ERR_NOERROR  Node found and handle populated.
+  @retval  Other            Error code from DTFramework.
+**/
+INT32
+EFIAPI
+DtFrameworkGetPhandleNode (
+  IN  DTB_EXTN_NODE_HANDLE  *Node,
+  IN  UINT32                Phandle,
+  OUT DTB_EXTN_NODE_HANDLE  *Pnode
   );
 
 /**
@@ -187,18 +255,18 @@ DtFrameworkGetCacheOfSubnodes (
   @param[out]  RegSize   Receives the region size.
 
   @retval  DTB_ERR_NOERROR  Register entry returned.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 **/
 INT32
 EFIAPI
 DtFrameworkGetReg (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  IN  CHAR8           *RegName,
-  IN  INT32           RegIndex,
-  IN  INT32           AddrCode,
-  IN  INT32           SizeCode,
-  OUT UINT64          *RegPaddr,
-  OUT UINT64          *RegSize
+  IN  CHAR8                 *RegName,
+  IN  INT32                 RegIndex,
+  IN  INT32                 AddrCode,
+  IN  INT32                 SizeCode,
+  OUT UINT64                *RegPaddr,
+  OUT UINT64                *RegSize
   );
 
 /**
@@ -209,14 +277,14 @@ DtFrameworkGetReg (
   @param[out]  Size      Receives the property size in bytes.
 
   @retval  DTB_ERR_NOERROR  Size returned.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 **/
 INT32
 EFIAPI
 DtFrameworkGetPropSize (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  IN  CONST CHAR8     *PropName,
-  OUT UINT32          *Size
+  IN  CONST CHAR8           *PropName,
+  OUT UINT32                *Size
   );
 
 /**
@@ -227,14 +295,14 @@ DtFrameworkGetPropSize (
   @param[out]  Value     Receives the UINT8 value.
 
   @retval  DTB_ERR_NOERROR  Value returned.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 **/
 INT32
 EFIAPI
 DtFrameworkGetUint8Prop (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  IN  CONST CHAR8     *PropName,
-  OUT UINT8           *Value
+  IN  CONST CHAR8           *PropName,
+  OUT UINT8                 *Value
   );
 
 /**
@@ -245,14 +313,14 @@ DtFrameworkGetUint8Prop (
   @param[out]  Value     Receives the UINT32 value (host byte order).
 
   @retval  DTB_ERR_NOERROR  Value returned.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 **/
 INT32
 EFIAPI
 DtFrameworkGetUint32Prop (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  IN  CONST CHAR8     *PropName,
-  OUT UINT32          *Value
+  IN  CONST CHAR8           *PropName,
+  OUT UINT32                *Value
   );
 
 /**
@@ -264,15 +332,15 @@ DtFrameworkGetUint32Prop (
   @param[in]   Size      Size of @PropList in bytes.
 
   @retval  DTB_ERR_NOERROR  Values returned.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 **/
 INT32
 EFIAPI
 DtFrameworkGetUint32PropList (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  IN  CONST CHAR8     *PropName,
-  OUT UINT32          *PropList,
-  IN  UINT32          Size
+  IN  CONST CHAR8           *PropName,
+  OUT UINT32                *PropList,
+  IN  UINT32                Size
   );
 
 /**
@@ -283,14 +351,14 @@ DtFrameworkGetUint32PropList (
   @param[out]  Value     Receives the UINT64 value (host byte order).
 
   @retval  DTB_ERR_NOERROR  Value returned.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 **/
 INT32
 EFIAPI
 DtFrameworkGetUint64Prop (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  IN  CONST CHAR8     *PropName,
-  OUT UINT64          *Value
+  IN  CONST CHAR8           *PropName,
+  OUT UINT64                *Value
   );
 
 /**
@@ -304,15 +372,15 @@ DtFrameworkGetUint64Prop (
   @param[in]   Size        Size of @StringList in bytes.
 
   @retval  DTB_ERR_NOERROR  Strings returned.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 **/
 INT32
 EFIAPI
 DtFrameworkGetStringPropList (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  IN  CONST CHAR8     *PropName,
-  OUT CHAR8           *StringList,
-  IN  UINT32          Size
+  IN  CONST CHAR8           *PropName,
+  OUT CHAR8                 *StringList,
+  IN  UINT32                Size
   );
 
 /**
@@ -322,13 +390,13 @@ DtFrameworkGetStringPropList (
   @param[out]  Size  Receives the required buffer size in bytes.
 
   @retval  DTB_ERR_NOERROR  Size returned.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 **/
 INT32
 EFIAPI
 DtFrameworkGetPropNamesSizeOfNode (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  OUT UINT32          *Size
+  OUT UINT32                *Size
   );
 
 /**
@@ -339,14 +407,14 @@ DtFrameworkGetPropNamesSizeOfNode (
   @param[in]   Size       Size of @PropNames in bytes.
 
   @retval  DTB_ERR_NOERROR  Names returned.
-  @retval  Other               Error code from DTFramework.
+  @retval  Other            Error code from DTFramework.
 **/
 INT32
 EFIAPI
 DtFrameworkGetPropNamesOfNode (
   IN  DTB_EXTN_NODE_HANDLE  *Node,
-  OUT CHAR8           *PropNames,
-  IN  UINT32          Size
+  OUT CHAR8                 *PropNames,
+  IN  UINT32                Size
   );
 
 /**

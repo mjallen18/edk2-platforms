@@ -26,6 +26,7 @@ out-of-sync with CODEOWNERS and/or REVIEWERS over time and need an occasional re
 | Dhanush Ganesh         | dhanushg@qti.qualcomm.com        | [@dhanushg1197](https://github.com/dhanushg1197)       |
 | Duke Zhai              | duke.zhai@amd.com                | [@mingxzha](https://github.com/mingxzha)               |
 | Eric Xing              | eric.xing@amd.com                | [@exinghr](https://github.com/exinghr)                 |
+| Gou Min                | goumin@linux.spacemit.com        | [@gou-min](https://github.com/gou-min)                 |
 | Graeme Gregory         | graeme@xora.org.uk               |                                                        |
 | Igniculus Fu           | igniculus.fu@amd.com             | [@fhh200000](https://github.com/fhh200000)             |
 | Ilias Apalodimas       | ilias.apalodimas@linaro.org      | [@apalos](https://github.com/apalos)                   |
@@ -61,6 +62,7 @@ out-of-sync with CODEOWNERS and/or REVIEWERS over time and need an occasional re
 | Tabish Sarwar          | tsarwar@qti.qualcomm.com         | [@tsarwar-dev](https://github.com/tsarwar-dev)         |
 | Theo Jehl              | theojehl76@gmail.com             | [@theomacx86](https://github.com/theomacx86)           |
 | Thomas Abraham         | thomas.abraham@arm.com           |                                                        |
+| Tuan Phan              | tuan.phan@oss.qualcomm.com       | [@tphan-qualcomm](https://github.com/tphan-qualcomm)   |
 | USER0FISH              | libing1202@outlook.com           | [@USER0FISH](https://github.com/USER0FISH)             |
 | Vishal Oliyil Kunnil   | vishalo@qti.qualcomm.com         | [@vishalo](https://github.com/vishalo)                 |
 | Wenyi Xie              | xiewenyi2@huawei.com             |                                                        |
